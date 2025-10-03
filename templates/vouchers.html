@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}WiFi Voucher Management - Business Management System{% endblock %}
+{% block page_title %}WiFi Voucher Management{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1><i class="fas fa-ticket-alt"></i> WiFi Voucher Management</h1>
+    <a href="{{ url_for('create_voucher') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Generate New Voucher
+    </a>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ vouchers|selectattr('8', 'equalto', 1)|list|length }}</div>
+            <div class="stats-label">Active Vouchers</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ vouchers|selectattr('8', 'equalto', 0)|list|length }}</div>
+            <div class="stats-label">Used Vouchers</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ vouchers|selectattr('3', 'equalto', 'premium')|list|length }}</div>
+            <div class="stats-label">Premium Plans</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ vouchers|selectattr('3', 'equalto', 'basic')|list|length }}</div>
+            <div class="stats-label">Basic Plans</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-list"></i> All Vouchers</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Voucher Code</th>
+                        <th>Username</th>
+                        <th>Plan Type</th>
+                        <th>Time Limit</th>
+                        <th>Data Limit</th>
+                        <th>Speed Limit</th>
+                        <th>Expires</th>
+                        <th>Status</th>
+                        <th>Created By</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for voucher in vouchers %}
+                    <tr>
+                        <td><code>{{ voucher[1] }}</code></td>
+                        <td><strong>{{ voucher[2] }}</strong></td>
+                        <td>
+                            {% if voucher[3] == 'premium' %}
+                                <span class="badge bg-warning">Premium</span>
+                            {% elif voucher[3] == 'basic' %}
+                                <span class="badge bg-info">Basic</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ voucher[3].title() }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ voucher[4] or 'Unlimited' }} min</td>
+                        <td>{{ voucher[5] or 'Unlimited' }} MB</td>
+                        <td>{{ voucher[6] or 'Unlimited' }} Mbps</td>
+                        <td>{{ voucher[7][:16] if voucher[7] else 'No expiry' }}</td>
+                        <td>
+                            {% if voucher[8] %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger">Used/Expired</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ voucher[9] }}</td>
+                        <td>
+                            {% if voucher[8] %}
+                                <button class="btn btn-sm btn-warning" onclick="deactivateVoucher({{ voucher[0] }})">
+                                    <i class="fas fa-ban"></i> Deactivate
+                                </button>
+                            {% endif %}
+                            <button class="btn btn-sm btn-info" onclick="printVoucher('{{ voucher[1] }}', '{{ voucher[2] }}')">
+                                <i class="fas fa-print"></i> Print
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function deactivateVoucher(voucherId) {
+    if (confirm('Are you sure you want to deactivate this voucher?')) {
+        fetch('/vouchers/deactivate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({voucher_id: voucherId})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Voucher deactivated successfully');
+                location.reload();
+            } else {
+                alert('Error deactivating voucher: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Error: ' + error);
+        });
+    }
+}
+
+function printVoucher(code, username) {
+    // Create a simple print dialog
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>WiFi Voucher</title>
+            <style>
+                body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+                .voucher { border: 2px dashed #333; padding: 20px; margin: 20px; }
+                .code { font-size: 24px; font-weight: bold; margin: 10px 0; }
+            </style>
+        </head>
+        <body>
+            <div class="voucher">
+                <h2>WiFi Access Voucher</h2>
+                <div class="code">Code: ${code}</div>
+                <div>Username: ${username}</div>
+                <div>Password: [Contact Admin]</div>
+                <p>Present this voucher to access WiFi</p>
+            </div>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+}
+</script>
+{% endblock %}

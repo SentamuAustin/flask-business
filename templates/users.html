@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - Business Management System{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1><i class="fas fa-users"></i> User Management</h1>
+    <a href="{{ url_for('create_user') }}" class="btn btn-primary">
+        <i class="fas fa-user-plus"></i> Create New User
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-list"></i> All Users</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Branch</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user[0] }}</td>
+                        <td>
+                            <strong>{{ user[1] }}</strong>
+                            {% if user[1] == 'Admin' %}
+                                <span class="badge bg-warning">System Admin</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user[2] == 'admin' %}
+                                <span class="badge bg-danger">Administrator</span>
+                            {% elif user[2] == 'supervisor' %}
+                                <span class="badge bg-primary">Supervisor</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Employee</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user[3] or 'N/A' }}</td>
+                        <td>
+                            {% if user[4] %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user[5][:10] }}</td>
+                        <td>
+                            {% if user[1] != 'Admin' %}
+                                <button class="btn btn-sm btn-warning" onclick="resetPassword({{ user[0] }}, '{{ user[1] }}')">Reset Password</button>
+                                {% if user[4] %}
+                                    <button class="btn btn-sm btn-danger" onclick="toggleUser({{ user[0] }}, false)">Disable</button>
+                                {% else %}
+                                    <button class="btn btn-sm btn-success" onclick="toggleUser({{ user[0] }}, true)">Enable</button>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">Protected</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal fade" id="resetPasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Reset Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Reset password for user: <strong id="resetUsername"></strong></p>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> A new password will be generated automatically.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" onclick="confirmResetPassword()">Reset Password</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentUserId = null;
+
+function resetPassword(userId, username) {
+    currentUserId = userId;
+    document.getElementById('resetUsername').textContent = username;
+    new bootstrap.Modal(document.getElementById('resetPasswordModal')).show();
+}
+
+function confirmResetPassword() {
+    if (currentUserId) {
+        // You can implement the reset password functionality here
+        fetch('/users/reset-password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({user_id: currentUserId})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Password reset successfully. New password: ' + data.new_password);
+                bootstrap.Modal.getInstance(document.getElementById('resetPasswordModal')).hide();
+            } else {
+                alert('Error resetting password: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Error: ' + error);
+        });
+    }
+}
+
+function toggleUser(userId, enable) {
+    const action = enable ? 'enable' : 'disable';
+    if (confirm(`Are you sure you want to ${action} this user?`)) {
+        fetch('/users/toggle', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({user_id: userId, enable: enable})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Error: ' + error);
+        });
+    }
+}
+</script>
+{% endblock %}

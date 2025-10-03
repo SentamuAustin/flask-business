@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}WiFi Reports - Business Management System{% endblock %}
+{% block page_title %}WiFi Usage Reports{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1><i class="fas fa-chart-bar"></i> WiFi Usage Reports</h1>
+    <div class="btn-group" role="group">
+        <button class="btn btn-success" onclick="exportReport()">
+            <i class="fas fa-download"></i> Export Report
+        </button>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ wifi_stats|sum(attribute=1) }}</div>
+            <div class="stats-label">Total Connections</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ wifi_stats|sum(attribute=2)|round(2) }}</div>
+            <div class="stats-label">Data Used (MB)</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ (wifi_stats|sum(attribute=3) / wifi_stats|length if wifi_stats|length > 0 else 0)|round(1) }}</div>
+            <div class="stats-label">Avg Session (min)</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ wifi_stats|length }}</div>
+            <div class="stats-label">Plan Types</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Usage by Plan Type</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Plan Type</th>
+                                <th>Connections</th>
+                                <th>Data Used (MB)</th>
+                                <th>Avg Session (min)</th>
+                                <th>Usage %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set total_connections = wifi_stats|sum(attribute=1) %}
+                            {% for stat in wifi_stats %}
+                            <tr>
+                                <td>
+                                    {% if stat[0] == 'premium' %}
+                                        <span class="badge bg-warning">Premium</span>
+                                    {% elif stat[0] == 'basic' %}
+                                        <span class="badge bg-info">Basic</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ stat[0].title() }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ stat[1] }}</td>
+                                <td>{{ stat[2]|round(2) }}</td>
+                                <td>{{ stat[3]|round(1) if stat[3] else 'N/A' }}</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar" role="progressbar" 
+                                             style="width: {{ (stat[1] / total_connections * 100) if total_connections > 0 else 0 }}%">
+                                            {{ ((stat[1] / total_connections * 100) if total_connections > 0 else 0)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Report Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-calendar"></i> Report Period</h6>
+                    <p class="mb-0">All time data</p>
+                </div>
+                
+                <div class="alert alert-success">
+                    <h6><i class="fas fa-trophy"></i> Top Performing Plan</h6>
+                    {% set top_plan = wifi_stats|sort(attribute=1, reverse=true)|first %}
+                    {% if top_plan %}
+                        <p class="mb-0">{{ top_plan[0].title() }} ({{ top_plan[1] }} connections)</p>
+                    {% else %}
+                        <p class="mb-0">No data available</p>
+                    {% endif %}
+                </div>
+                
+                <div class="alert alert-warning">
+                    <h6><i class="fas fa-chart-line"></i> Revenue Potential</h6>
+                    <p class="mb-0">Based on usage patterns, consider premium plan promotions</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-download"></i> Export Options</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success" onclick="exportCSV()">
+                        <i class="fas fa-file-csv"></i> Export as CSV
+                    </button>
+                    <button class="btn btn-danger" onclick="exportPDF()">
+                        <i class="fas fa-file-pdf"></i> Export as PDF
+                    </button>
+                    <button class="btn btn-info" onclick="exportExcel()">
+                        <i class="fas fa-file-excel"></i> Export as Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function exportReport() {
+    exportCSV();
+}
+
+function exportCSV() {
+    const data = [
+        ['Plan Type', 'Connections', 'Data Used (MB)', 'Avg Session (min)'],
+        {% for stat in wifi_stats %}
+        ['{{ stat[0] }}', {{ stat[1] }}, {{ stat[2]|round(2) }}, {{ stat[3]|round(1) if stat[3] else 0 }}],
+        {% endfor %}
+    ];
+    
+    const csvContent = data.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wifi_usage_report_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+function exportPDF() {
+    alert('PDF export functionality will be implemented with server-side PDF generation');
+}
+
+function exportExcel() {
+    alert('Excel export functionality will be implemented');
+}
+</script>
+{% endblock %}

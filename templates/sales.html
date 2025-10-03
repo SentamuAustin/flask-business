@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Sales Management - Business Management System{% endblock %}
+{% block page_title %}Sales Management{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1><i class="fas fa-dollar-sign"></i> Sales Management</h1>
+    <a href="{{ url_for('add_sale') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Add New Sale
+    </a>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">${{ sales|sum(attribute=2)|round(2) }}</div>
+            <div class="stats-label">Total Sales</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ sales|length }}</div>
+            <div class="stats-label">Total Transactions</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">${{ (sales|sum(attribute=2) / sales|length if sales|length > 0 else 0)|round(2) }}</div>
+            <div class="stats-label">Average Sale</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stats-card">
+            <div class="stats-number">{{ sales|map(attribute=5)|unique|list|length }}</div>
+            <div class="stats-label">Active Branches</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-list"></i> Sales Transactions</h5>
+        <a href="{{ url_for('sales_reports') }}" class="btn btn-sm btn-info">
+            <i class="fas fa-chart-line"></i> View Reports
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Employee</th>
+                        <th>Branch</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sale in sales %}
+                    <tr>
+                        <td>{{ sale[0] }}</td>
+                        <td>{{ sale[1] }}</td>
+                        <td><strong>${{ sale[2] }}</strong></td>
+                        <td>{{ sale[4] }}</td>
+                        <td>{{ sale[5] }}</td>
+                        <td>{{ sale[3] or 'No description' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

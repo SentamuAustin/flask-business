@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Generate WiFi Voucher - Business Management System{% endblock %}
+{% block page_title %}Generate New WiFi Voucher{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-ticket-alt"></i> Generate New WiFi Voucher</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-cog"></i> Voucher Configuration</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="plan_type" class="form-label">Plan Type *</label>
+                                <select class="form-select" id="plan_type" name="plan_type" required onchange="updatePlanSettings()">
+                                    <option value="">Select Plan Type</option>
+                                    <option value="basic">Basic (Limited)</option>
+                                    <option value="premium">Premium (High Speed)</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="custom">Custom Plan</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="validity_hours" class="form-label">Validity (Hours) *</label>
+                                <select class="form-select" id="validity_hours" name="validity_hours" required>
+                                    <option value="1">1 Hour</option>
+                                    <option value="6">6 Hours</option>
+                                    <option value="12">12 Hours</option>
+                                    <option value="24" selected>24 Hours (1 Day)</option>
+                                    <option value="72">72 Hours (3 Days)</option>
+                                    <option value="168">168 Hours (1 Week)</option>
+                                    <option value="720">720 Hours (1 Month)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="time_limit" class="form-label">Session Time Limit (Minutes)</label>
+                                <input type="number" class="form-control" id="time_limit" name="time_limit" placeholder="Leave empty for unlimited">
+                                <div class="form-text">Maximum session duration</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="data_limit" class="form-label">Data Limit (MB)</label>
+                                <input type="number" class="form-control" id="data_limit" name="data_limit" placeholder="Leave empty for unlimited">
+                                <div class="form-text">Maximum data usage</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="speed_limit" class="form-label">Speed Limit (Mbps)</label>
+                                <input type="number" class="form-control" id="speed_limit" name="speed_limit" placeholder="Leave empty for unlimited">
+                                <div class="form-text">Maximum connection speed</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> 
+                        <strong>Auto-Generated Credentials:</strong> 
+                        The system will automatically generate a unique voucher code, username, and password for this voucher.
+                    </div>
+                    
+                    <div id="planPreview" class="alert alert-secondary" style="display: none;">
+                        <h6><i class="fas fa-eye"></i> Plan Preview:</h6>
+                        <div id="previewContent"></div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-ticket-alt"></i> Generate Voucher
+                        </button>
+                        <a href="{{ url_for('vouchers') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Vouchers
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updatePlanSettings() {
+    const planType = document.getElementById('plan_type').value;
+    const timeLimit = document.getElementById('time_limit');
+    const dataLimit = document.getElementById('data_limit');
+    const speedLimit = document.getElementById('speed_limit');
+    const preview = document.getElementById('planPreview');
+    const previewContent = document.getElementById('previewContent');
+    
+    // Reset all fields
+    timeLimit.value = '';
+    dataLimit.value = '';
+    speedLimit.value = '';
+    
+    switch(planType) {
+        case 'basic':
+            timeLimit.value = '60';
+            dataLimit.value = '500';
+            speedLimit.value = '5';
+            previewContent.innerHTML = 'Basic Plan: 60 min session, 500MB data, 5Mbps speed';
+            preview.style.display = 'block';
+            break;
+        case 'premium':
+            timeLimit.value = '240';
+            dataLimit.value = '2000';
+            speedLimit.value = '25';
+            previewContent.innerHTML = 'Premium Plan: 4 hours session, 2GB data, 25Mbps speed';
+            preview.style.display = 'block';
+            break;
+        case 'unlimited':
+            previewContent.innerHTML = 'Unlimited Plan: No time, data, or speed restrictions';
+            preview.style.display = 'block';
+            break;
+        case 'custom':
+            previewContent.innerHTML = 'Custom Plan: Configure your own limits';
+            preview.style.display = 'block';
+            break;
+        default:
+            preview.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}
